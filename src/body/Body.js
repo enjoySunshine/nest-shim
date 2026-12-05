@@ -157,7 +157,24 @@ var Axes = require('../geometry/Axes');
 
         Vertices.rotate(body.vertices, body.angle, body.position);
         Axes.rotate(body.axes, body.angle);
-        Bounds.update(body.bounds, body.vertices, body.velocity);
+        Bounds.update(body.bounds, body.vertices, body.velocity, body);
+
+        // circle parts are approximated by polygon vertices in the parent hull,
+        // so expand the parent bounds to cover the exact bounds of every part
+        if (body.parts.length > 1) {
+            for (var partIndex = 1; partIndex < body.parts.length; partIndex++) {
+                var partBounds = body.parts[partIndex].bounds;
+
+                if (partBounds.min.x < body.bounds.min.x)
+                    body.bounds.min.x = partBounds.min.x;
+                if (partBounds.min.y < body.bounds.min.y)
+                    body.bounds.min.y = partBounds.min.y;
+                if (partBounds.max.x > body.bounds.max.x)
+                    body.bounds.max.x = partBounds.max.x;
+                if (partBounds.max.y > body.bounds.max.y)
+                    body.bounds.max.y = partBounds.max.y;
+            }
+        }
 
         // allow options to override the automatically calculated properties
         Body.set(body, {
@@ -375,7 +392,7 @@ var Axes = require('../geometry/Axes');
 
         // update geometry
         Vertices.translate(body.vertices, body.position);
-        Bounds.update(body.bounds, body.vertices, body.velocity);
+        Bounds.update(body.bounds, body.vertices, body.velocity, body);
     };
 
     /**
@@ -500,7 +517,7 @@ var Axes = require('../geometry/Axes');
             part.position.x += delta.x;
             part.position.y += delta.y;
             Vertices.translate(part.vertices, delta);
-            Bounds.update(part.bounds, part.vertices, body.velocity);
+            Bounds.update(part.bounds, part.vertices, body.velocity, part);
         }
     };
 
@@ -528,7 +545,7 @@ var Axes = require('../geometry/Axes');
             part.angle += delta;
             Vertices.rotate(part.vertices, delta, body.position);
             Axes.rotate(part.axes, delta);
-            Bounds.update(part.bounds, part.vertices, body.velocity);
+            Bounds.update(part.bounds, part.vertices, body.velocity, part);
             if (i > 0) {
                 Vector.rotateAbout(part.position, delta, body.position, part.position);
             }
@@ -693,6 +710,16 @@ var Axes = require('../geometry/Axes');
             // scale vertices
             Vertices.scale(part.vertices, scaleX, scaleY, point);
 
+            // handle circles before the bounds update below so bounds use the new radius
+            if (part.circleRadius) {
+                if (scaleX === scaleY) {
+                    part.circleRadius *= scaleX;
+                } else {
+                    // body is no longer a circle
+                    part.circleRadius = null;
+                }
+            }
+
             // update properties
             part.axes = Axes.fromVertices(part.vertices);
             part.area = Vertices.area(part.vertices);
@@ -713,7 +740,7 @@ var Axes = require('../geometry/Axes');
             part.position.y = point.y + (part.position.y - point.y) * scaleY;
 
             // update bounds
-            Bounds.update(part.bounds, part.vertices, body.velocity);
+            Bounds.update(part.bounds, part.vertices, body.velocity, part);
         }
 
         // handle parent body
@@ -723,16 +750,6 @@ var Axes = require('../geometry/Axes');
             if (!body.isStatic) {
                 Body.setMass(body, body.density * totalArea);
                 Body.setInertia(body, totalInertia);
-            }
-        }
-
-        // handle circles
-        if (body.circleRadius) { 
-            if (scaleX === scaleY) {
-                body.circleRadius *= scaleX;
-            } else {
-                // body is no longer a circle
-                body.circleRadius = null;
             }
         }
     };
@@ -789,7 +806,7 @@ var Axes = require('../geometry/Axes');
                 }
             }
 
-            Bounds.update(part.bounds, part.vertices, body.velocity);
+            Bounds.update(part.bounds, part.vertices, body.velocity, part);
         }
     };
 

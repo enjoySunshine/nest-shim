@@ -138,9 +138,9 @@ var Bounds = require('../geometry/Bounds');
                 for (var j = 0; j < body.parts.length; j++) {
                     var part = body.parts[j];
                     verticesTranslate(part.vertices, positionImpulse);
-                    boundsUpdate(part.bounds, part.vertices, velocity);
                     part.position.x += positionImpulseX;
                     part.position.y += positionImpulseY;
+                    boundsUpdate(part.bounds, part.vertices, velocity, part);
                 }
 
                 // move the body without changing velocity

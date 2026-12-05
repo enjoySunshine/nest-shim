@@ -30,12 +30,40 @@ module.exports = Bounds;
 
     /**
      * Updates bounds using the given vertices and extends the bounds given a velocity.
+     * If a circle body is given, the bounds are taken from the exact circle radius instead
+     * of the polygon hull used for its collision approximation.
      * @method update
      * @param {bounds} bounds
      * @param {vertices} vertices
      * @param {vector} velocity
+     * @param {body} [body]
      */
-    Bounds.update = function(bounds, vertices, velocity) {
+    Bounds.update = function(bounds, vertices, velocity, body) {
+        if (body && body.circleRadius) {
+            var radius = body.circleRadius;
+
+            bounds.min.x = body.position.x - radius;
+            bounds.max.x = body.position.x + radius;
+            bounds.min.y = body.position.y - radius;
+            bounds.max.y = body.position.y + radius;
+
+            if (velocity) {
+                if (velocity.x > 0) {
+                    bounds.max.x += velocity.x;
+                } else {
+                    bounds.min.x += velocity.x;
+                }
+
+                if (velocity.y > 0) {
+                    bounds.max.y += velocity.y;
+                } else {
+                    bounds.min.y += velocity.y;
+                }
+            }
+
+            return;
+        }
+
         bounds.min.x = Infinity;
         bounds.max.x = -Infinity;
         bounds.min.y = Infinity;
@@ -48,14 +76,14 @@ module.exports = Bounds;
             if (vertex.y > bounds.max.y) bounds.max.y = vertex.y;
             if (vertex.y < bounds.min.y) bounds.min.y = vertex.y;
         }
-        
+
         if (velocity) {
             if (velocity.x > 0) {
                 bounds.max.x += velocity.x;
             } else {
                 bounds.min.x += velocity.x;
             }
-            
+
             if (velocity.y > 0) {
                 bounds.max.y += velocity.y;
             } else {

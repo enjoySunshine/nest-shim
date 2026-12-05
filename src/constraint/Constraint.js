@@ -295,7 +295,7 @@ var Common = require('../core/Common');
                     }
                 }
 
-                Bounds.update(part.bounds, part.vertices, body.velocity);
+                Bounds.update(part.bounds, part.vertices, body.velocity, part);
             }
 
             // dampen the cached impulse for warming next step

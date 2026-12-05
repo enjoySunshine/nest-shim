@@ -116,13 +116,26 @@ var Vertices = require('../geometry/Vertices');
 
         for (var i = 0; i < bodies.length; i++) {
             var body = bodies[i];
-            
+
             if (Bounds.contains(body.bounds, point)) {
                 for (var j = body.parts.length === 1 ? 0 : 1; j < body.parts.length; j++) {
                     var part = body.parts[j];
 
-                    if (Bounds.contains(part.bounds, point)
-                        && Vertices.contains(part.vertices, point)) {
+                    if (!Bounds.contains(part.bounds, point))
+                        continue;
+
+                    // circle parts use exact circle geometry, points on the rim are included
+                    if (part.circleRadius) {
+                        var dx = point.x - part.position.x,
+                            dy = point.y - part.position.y,
+                            radius = part.circleRadius,
+                            epsilon = 1e-10 * radius * radius;
+
+                        if (dx * dx + dy * dy <= radius * radius + epsilon) {
+                            result.push(body);
+                            break;
+                        }
+                    } else if (Vertices.contains(part.vertices, point)) {
                         result.push(body);
                         break;
                     }
